@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-17",
+  "camera": "/dev/video2",
+  "backend": "V4L2",
+  "requested": [1920, 1080],
+  "actual": [1920, 1080],
+  "probe_frames": 30,
+  "probe_read_fps": 25.665330277636404,
+  "saved_frames": 0,
+  "application_run": {
+    "frames": 30,
+    "tracking_backend": "cpu",
+    "processing_backend": "auto",
+    "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "filter": "purple",
+    "elapsed_including_startup_s": 2.166666242002975,
+    "mean_ms": {
+      "read_and_detection": 42.244022766923685,
+      "filter": 3.0306157997983973,
+      "effects": 0.24966050017004213
+    },
+    "exit_code": 0
+  }
+}

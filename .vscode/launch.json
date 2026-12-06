@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "SanctumFilter", "type": "debugpy", "request": "launch", "module": "sanctum_filter", "console": "integratedTerminal", "justMyCode": true},
+    {"name": "SanctumFilter Demo", "type": "debugpy", "request": "launch", "module": "sanctum_filter", "args": ["--demo"], "console": "integratedTerminal", "justMyCode": true}
+  ]
+}

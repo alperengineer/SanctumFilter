@@ -1,0 +1,60 @@
+{
+  "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "resolution": "1920x1080",
+  "filter_medians": [
+    {
+      "filter": "original",
+      "cpu_ms": 2.043,
+      "gpu_ms": 2.284
+    },
+    {
+      "filter": "grayscale",
+      "cpu_ms": 6.039,
+      "gpu_ms": 2.285
+    },
+    {
+      "filter": "negative",
+      "cpu_ms": 1.91,
+      "gpu_ms": 2.251
+    },
+    {
+      "filter": "purple",
+      "cpu_ms": 66.445,
+      "gpu_ms": 2.36
+    },
+    {
+      "filter": "thermal",
+      "cpu_ms": 1.359,
+      "gpu_ms": 2.32
+    },
+    {
+      "filter": "rainbow",
+      "cpu_ms": 1.395,
+      "gpu_ms": 2.262
+    },
+    {
+      "filter": "sepia",
+      "cpu_ms": 15.166,
+      "gpu_ms": 2.25
+    },
+    {
+      "filter": "blur",
+      "cpu_ms": 21.004,
+      "gpu_ms": 9.207
+    }
+  ],
+  "full_demo_pipeline": [
+    {
+      "backend": "cpu",
+      "median_frame_ms": 25.436
+    },
+    {
+      "backend": "opencl",
+      "median_frame_ms": 29.085
+    },
+    {
+      "backend": "auto",
+      "median_frame_ms": 25.797
+    }
+  ]
+}

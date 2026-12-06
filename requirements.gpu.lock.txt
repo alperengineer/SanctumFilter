@@ -1,0 +1,5 @@
+# İsteğe bağlı GPU ekleri. Önce requirements.lock.txt kurulmalıdır.
+pyopencl==2026.1.5
+platformdirs==4.14.6
+pytools==2026.1.1
+siphash24==1.9

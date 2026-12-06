@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "SanctumFilter: Çalıştır", "type": "process", "command": "${workspaceFolder}/.venv/bin/python", "args": ["-m", "sanctum_filter"], "problemMatcher": []},
+    {"label": "SanctumFilter: Demo", "type": "process", "command": "${workspaceFolder}/.venv/bin/python", "args": ["-m", "sanctum_filter", "--demo"], "problemMatcher": []},
+    {"label": "SanctumFilter: Test", "type": "process", "command": "${workspaceFolder}/.venv/bin/python", "args": ["scripts/run_tests.py"], "group": "test", "problemMatcher": []},
+    {"label": "SanctumFilter: Model", "type": "process", "command": "${workspaceFolder}/.venv/bin/python", "args": ["scripts/download_model.py"], "problemMatcher": []}
+  ]
+}

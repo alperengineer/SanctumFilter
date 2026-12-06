@@ -1,0 +1,58 @@
+{
+  "platform": "Linux-7.3.3-300.fc45.x86_64-x86_64-with-glibc2.44",
+  "python": "3.12.16",
+  "results": [
+    {
+      "effects": false,
+      "quality": "medium",
+      "resolution": "1280x720",
+      "frames": 100,
+      "mean_ms_after_10_warmup": {
+        "detection_ms": 0.369,
+        "filter_ms": 9.115,
+        "effects_ms": 0.029
+      },
+      "max_live_particles": 0,
+      "wall_s": 1.012
+    },
+    {
+      "effects": true,
+      "quality": "low",
+      "resolution": "1280x720",
+      "frames": 100,
+      "mean_ms_after_10_warmup": {
+        "detection_ms": 0.54,
+        "filter_ms": 9.149,
+        "effects_ms": 17.995
+      },
+      "max_live_particles": 11,
+      "wall_s": 2.71
+    },
+    {
+      "effects": true,
+      "quality": "medium",
+      "resolution": "1280x720",
+      "frames": 100,
+      "mean_ms_after_10_warmup": {
+        "detection_ms": 0.583,
+        "filter_ms": 9.254,
+        "effects_ms": 23.25
+      },
+      "max_live_particles": 35,
+      "wall_s": 3.199
+    },
+    {
+      "effects": true,
+      "quality": "high",
+      "resolution": "1280x720",
+      "frames": 100,
+      "mean_ms_after_10_warmup": {
+        "detection_ms": 0.6,
+        "filter_ms": 9.282,
+        "effects_ms": 27.13
+      },
+      "max_live_particles": 73,
+      "wall_s": 3.553
+    }
+  ]
+}
