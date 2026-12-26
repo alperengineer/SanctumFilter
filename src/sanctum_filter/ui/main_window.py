@@ -31,6 +31,11 @@ from .video_widget import VideoWidget
 HELP = (
     "1–4: filtre • Space: sonraki • G: jest • D: noktalar • H: yardım\n"
     "R: takibi sıfırla • E: efekt • M: hareketi azalt • Q/Esc: çıkış\n"
+    "K: Kore kalbi. Avuç içiniz size dönükken başparmak ve işaret uçlarını çaprazlayın. "
+    "Diğer üç parmağınızı kıvırın.\n"
+    "I ile canlı görünmezliği açın. Kamera sabitken hafifçe sağa sola eğilin. "
+    "Başparmakla orta parmağı birleştirip şıklatın veya V ile kaybolup geri dönün. "
+    "Canlı mod kapalıyken B ile boş kadraj alabilirsiniz.\n"
     "İki elin başparmak ve işaret uçları portalı belirler. Pinch filtreyi değiştirir.\n"
     "Termal renkler bir görselleştirmedir; sıcaklık veya derinlik ölçülmez."
 )
@@ -93,8 +98,15 @@ class MainWindow(QMainWindow):
         group = QGroupBox("Görüntü kaynağı")
         form = QFormLayout(group)
         self.source_mode = QComboBox()
-        self.source_mode.addItems(["Kamera", "Video dosyası", "Demo"])
-        self.source_mode.setCurrentIndex(2 if self.config.demo else 1 if self.config.input else 0)
+        self.source_mode.addItems(["Kamera", "Video dosyası", "Demo", "Kalp demosu", "Kaybolma demosu"])
+        sources = [
+            True,
+            bool(self.config.input),
+            self.config.demo,
+            self.config.demo_heart,
+            self.config.demo_snap,
+        ]
+        self.source_mode.setCurrentIndex(max(i for i, selected in enumerate(sources) if selected))
         self.camera = QComboBox()
         self.camera.setEditable(True)
         self.camera.addItems(["0"] + sorted(str(p) for p in Path("/dev").glob("video*")))
@@ -142,6 +154,30 @@ class MainWindow(QMainWindow):
         buttons.addWidget(self.start_button)
         buttons.addWidget(self.stop_button)
         controls.addLayout(buttons)
+        group = QGroupBox("Şıklat ve kaybol")
+        layout = QVBoxLayout(group)
+        self.snap_status = QLabel()
+        self.snap_status.setWordWrap(True)
+        invisible = QCheckBox("Canlı görünmezlik (I)")
+        invisible.setToolTip(
+            "Kadrajda kalın. Kamera sabitken sağa sola eğilerek arka planı gösterin. "
+            "Görünmeyen alanlar tahmin edilir. Algılanan tüm kişiler gizlenebilir."
+        )
+        invisible.setChecked(self.config.invisible)
+        invisible.toggled.connect(lambda checked: self.change(invisible=checked))
+        self.checks = {"invisible": invisible}
+        self.background_button = QPushButton("Boş arka planı al (B)")
+        self.background_button.setToolTip(
+            "Kamera sabitken 5 saniye içinde kadrajdan çıkın. R ile temizleyin."
+        )
+        self.background_button.clicked.connect(self.capture_background)
+        self.vanish_button = QPushButton("Kaybol (V)")
+        self.vanish_button.clicked.connect(self.toggle_vanish)
+        layout.addWidget(invisible)
+        layout.addWidget(self.snap_status)
+        layout.addWidget(self.background_button)
+        layout.addWidget(self.vanish_button)
+        controls.addWidget(group)
         group = QGroupBox("Görünüm ve takip")
         form = QFormLayout(group)
         self.filter_combo = QComboBox()
@@ -154,12 +190,12 @@ class MainWindow(QMainWindow):
         self.filter_combo.currentTextChanged.connect(self.select_filter)
         form.addRow("Filtre", self.filter_combo)
         form.addRow(self.filter_description)
-        self.checks = {}
         for key, label in [
             ("mirror", "Aynala"),
             ("gestures", "Pinch ile filtre değiştir"),
+            ("finger_heart", "Kore kalbi (K)"),
             ("debug", "El noktaları / süreler"),
-            ("effects", "Portal efekti"),
+            ("effects", "Portal, kalp ve toz efektleri"),
             ("reduced_motion", "Hareketi azalt"),
         ]:
             check = QCheckBox(label)
@@ -167,6 +203,11 @@ class MainWindow(QMainWindow):
             check.toggled.connect(lambda value, name=key: self.change(**{name: value}))
             self.checks[key] = check
             form.addRow(check)
+        self.checks["finger_heart"].setToolTip(
+            "Tek elinizin sırtını kameraya çevirin. Başparmak ve işaret uçlarını çaprazlayıp "
+            "diğer parmakları kıvırın. "
+            "Efektler açık ve yoğunluk sıfırdan büyük olmalı."
+        )
         self.smoothing = self.spin(self.config.smoothing, lambda v: self.change(smoothing=v))
         form.addRow("Yumuşatma (EMA α)", self.smoothing)
         controls.addWidget(group)
@@ -214,8 +255,40 @@ class MainWindow(QMainWindow):
     def change(self, **changes):
         self.shared.configure(**changes)
 
+    def capture_background(self):
+        config, _ = self.shared.snapshot()
+        if self.state == "RUNNING" and not config.is_demo:
+            # Geri sayımda düğme kapanınca odak filtre kutusuna kayıp V'yi yutmasın.
+            self.video.setFocus(Qt.ShortcutFocusReason)
+            self.change(background_token=config.background_token + 1)
+
+    def toggle_vanish(self):
+        config, _ = self.shared.snapshot()
+        if self.state == "RUNNING" and self.vanish_button.isEnabled():
+            self.video.setFocus(Qt.ShortcutFocusReason)
+            self.change(vanish_token=config.vanish_token + 1)
+
+    def update_vanish_controls(self, result=None):
+        live = self.state == "RUNNING" and result is not None and not result.demo
+        self.background_button.setEnabled(
+            live
+            and not self.checks["invisible"].isChecked()
+            and not result.vanish.busy
+            and not result.vanish.hidden
+        )
+        self.vanish_button.setEnabled(live and result.vanish.ready)
+        self.vanish_button.setText("Geri dön (V)" if live and result.vanish.hidden else "Kaybol (V)")
+        if live:
+            text = result.vanish.message or "Kadrajda kalmak için I, boş arka plan almak için B."
+        elif result is not None and result.demo:
+            text = "Demo • Kamera kullanılmıyor"
+        else:
+            text = "Önce kamerayı veya videoyu başlatın."
+        self.snap_status.setText(text)
+
     def set_state(self, state, message):
         self.state = state
+        self.update_vanish_controls()
         if state in ("STOPPING", "ERROR", "STOPPED"):
             self.video.image = None
             self.video.result = None
@@ -237,6 +310,8 @@ class MainWindow(QMainWindow):
             camera=self.camera.currentText(),
             input=self.file_path.text() if mode == 1 else None,
             demo=mode == 2,
+            demo_heart=mode == 3,
+            demo_snap=mode == 4,
         )
         self.thread = QThread(self)
         self.worker = self.worker_factory(self.shared)
@@ -248,6 +323,7 @@ class MainWindow(QMainWindow):
         self.thread.finished.connect(self.thread_finished)
         self.last_presented = None
         self.set_state("STARTING", "Kaynak hazırlanıyor…")
+        self.video.setFocus(Qt.OtherFocusReason)
         self.thread.start()
 
     def worker_state(self, state, message):
@@ -288,7 +364,8 @@ class MainWindow(QMainWindow):
                 self.filter_combo.setCurrentText(result.filter)
                 self.filter_description.setText(FILTER_LABELS[result.filter])
                 self.filter_combo.blockSignals(False)
-                self.video.present(result, config.debug)
+                self.video.present(result, config.debug, config.heart_enabled)
+                self.update_vanish_controls(result)
                 now = time.monotonic()
                 fps = 0 if self.last_presented is None else 1 / max(now - self.last_presented, 1e-6)
                 self.last_presented = now
@@ -337,6 +414,10 @@ class MainWindow(QMainWindow):
             {
                 "Space": self.next_filter,
                 "G": self.checks["gestures"].toggle,
+                "K": self.checks["finger_heart"].toggle,
+                "I": self.checks["invisible"].toggle,
+                "B": self.background_button.click,
+                "V": self.vanish_button.click,
                 "D": self.checks["debug"].toggle,
                 "E": self.checks["effects"].toggle,
                 "M": self.checks["reduced_motion"].toggle,
@@ -348,6 +429,8 @@ class MainWindow(QMainWindow):
         )
         for key, callback in actions.items():
             shortcut = QShortcut(QKeySequence(key), self)
+            if key in ("B", "V", "I"):
+                shortcut.setAutoRepeat(False)
             shortcut.activated.connect(lambda cb=callback, k=key: self.invoke_shortcut(k, cb))
             shortcut.setProperty("key", key)
             self.shortcuts.append(shortcut)

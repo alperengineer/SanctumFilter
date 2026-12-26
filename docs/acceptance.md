@@ -1,5 +1,56 @@
 # SanctumFilter kabul ve doğrulama kaydı
 
+## 12 Aralık 2026 — Kadrajdan çıkmadan görünmezlik
+
+Ubuntu 26.04.1 LTS, Python 3.14.4, MediaPipe 1.2.3. Komutlar proje içindeki
+`.venv` ile çalıştırıldı.
+
+| Kabul maddesi | Sonuç | Kanıt ve sınır |
+| --- | --- | --- |
+| Kişi modeli | GEÇTİ | `python scripts/download_model.py --selfie` resmi float16/1 dosyasını indirip doğruladı. İkinci çağrı yerel kopyayı doğruladı. |
+| Canlı arka plan | GEÇTİ | `tests/test_scene.py` kapalı bölge tahminini, yana geçince gerçek desen öğrenimini, dışarıdaki hareketi, el ve kıyafet maskesini, takip kaybını ve sıfırlamayı sınadı. |
+| Şıklatma ve PyQt5 | GEÇTİ | Sahte kamera ve el noktalarıyla boş kadraj almadan iki şıklatma, offscreen arayüzde I, V, ayar kaydı ve kapatma denendi. |
+| İki gerçek model | GEÇTİ | [Google örnek fotoğrafı](https://storage.googleapis.com/mediapipe-assets/woman_hands.jpg) 640×960 boyutunda aynalı ve düz olarak CPU üzerinde Processor ile tekrar işlendi. İlk denemede aynalanmış görüntüde kıyafet maskesi eksik kaldı. Maskedeki boşluklar kapatıldıktan sonra her iki yönde de V ile kaybolurken iki el izlenmeye devam etti. Koyu arka planın üst 20 satırı değişmedi. Doğal filtre ve kapalı efektlerle dönüşte tüm pikseller kaynakla aynıydı. |
+| Otomatik testler | GEÇTİ | `SANCTUM_GPU_TESTS=1 python scripts/run_tests.py -q --tb=short` ile 128 test geçti. `python -m sanctum_filter --demo-snap --invisible --headless --max-frames 180 --width 640 --height 360` tamamlandı. Demo kişi modeli kullanmaz. |
+| Canlı kamera | ORTAM NEDENİYLE DOĞRULANAMADI | Kamera açılmadı. Sabit kamerada I ile modu açıp B kullanmadan iki şıklatma, saç ve el kenarları, gölgeler ve arkadaki hareketli nesneler elle sınanmalı. |
+
+## 12 Aralık 2026 — Şıklat ve kaybol
+
+Ubuntu 26.04.1 LTS, Python 3.14.4. Bu bölümdeki denemelerde kamera açılmadı.
+
+| Kabul maddesi | Sonuç | Kanıt ve sınır |
+| --- | --- | --- |
+| Şıklatma | GEÇTİ | `tests/test_snap.py` sentetik noktalarda temas, hızlı ayrılma, yavaş bırakma, el kaybı, kimlik değişimi ve işaret parmağıyla pinch ayrımını sınadı. |
+| Tam kaybolma ve dönüş | GEÇTİ | Sahte kaynakta gizli kare boş arka planla birebir aynı kaldı. El noktaları ve portal gizlendi. İkinci şıklatmayla canlı kareye dönüldü. R komutu ve boyut değişimi arka planı temizledi. |
+| Arayüz | GEÇTİ | `tests/test_ui.py` geçici ayarlarla offscreen ortamında B, V, geri dönüş düğmesi, R, durdurma ve demo seçimini sınadı. |
+| Demo | GEÇTİ | `python -m sanctum_filter --demo-snap --headless --max-frames 180` 1080p'de, ayrıca 720p'de `--reduced-motion` ve `--no-effects` ile tamamlandı. [Önizleme](kaybolma.webp) yalnız sentetik kareler içerir. |
+| Testler | GEÇTİ | `SANCTUM_GPU_TESTS=1 python scripts/run_tests.py -q` ile 122 test geçti. |
+| Gerçek parmak şıklatması | ORTAM NEDENİYLE DOĞRULANAMADI | Canlı kamerada hareket bulanıklığı, elin yönü ve algılama hızının etkisi denenmedi. Sabit kamera ve boş kadrajla B, iki şıklatma, V ve R elle kontrol edilmeli. |
+
+## 12 Aralık 2026 — Kore kalbi ve portal geçişleri
+
+Ubuntu 26.04.1 LTS x86_64 ve proje ortamındaki Python 3.14.4 kullanıldı.
+Aşağıdaki denemeler kamera açmadan yapıldı.
+
+| Kabul maddesi | Sonuç | Kanıt ve sınır |
+| --- | --- | --- |
+| Tek el, çapraz uçlar ve iki ele dönüş | GEÇTİ | `tests/test_heart.py` sentetik noktalarda dönüşü, aynalamayı, kararlılığı, yanlış pozları, kimlik değişimini, el kaybını ve pinch'e dönüşü sınadı. |
+| Kalp animasyonu | GEÇTİ | Aşamalı çizim, sabit görünüm, maske dışı pikseller, sınırlar ve sıfırlama test edildi. [Demo karesi](kore-kalbi.png) görsel olarak incelendi. |
+| PyQt5 ve CLI | GEÇTİ | Offscreen pencerede Kalp demosu, K, ayar kaydı ve kapanış test edildi. `python -m sanctum_filter --demo-heart --headless --max-frames 60` 720p'de tamamlandı. |
+| Test ve bağımlılıklar | GEÇTİ | `SANCTUM_GPU_TESTS=1 python scripts/run_tests.py -q` donanım erişimiyle 109 test geçti. Kısıtlı ortamda OpenCL aygıtı görünmedi. `ruff check src scripts tests`, `ruff format --check src scripts tests` ve `python -m pip check` başarılı. |
+| El yönü | GEÇTİ | CPU Hand Landmarker ile [el sırtı](https://storage.googleapis.com/mediapipe-assets/right_hands.jpg) ve [avuç içi](https://storage.googleapis.com/mediapipe-assets/woman_hands.jpg) örneklerinde yön işareti kontrol edildi. [Finger heart 2024](https://commons.wikimedia.org/wiki/File:Finger_heart_2024.jpg) ve [Jari Ati](https://commons.wikimedia.org/wiki/File:Jari_Ati.jpg) fotoğraflarında kalp tetiklenmedi. Her fotoğraf 600 piksel yükseklikte, düz ve aynalanmış olarak denendi. |
+| Geniş X biçiminde Kore kalbi | GEÇTİ | [Gerçek el fotoğrafı](https://www.brandmall.in/cdn/shop/collections/pexels-kevin-malik-9017747.jpg?v=1753100523) ile CPU Hand Landmarker ve Processor denendi. 480, 720 ve 1080 piksel yükseklikte, aynalı ve düz, özgün ve 16:9'a kenar eklenmiş kadrajlarda 12 deneme yapıldı. Her birinde aynı fotoğraf 30 FPS zaman adımıyla 22 kez işlendi. İlk dört kareden sonra kalp açıldı ve kalan 18 karede açık kaldı. Önceki algılayıcı aynı fotoğrafın özgün kadrajıyla altı denemenin hiçbirinde açılmadı. |
+| Canlı Kore kalbi | ORTAM NEDENİYLE DOĞRULANAMADI | Bu sonuçlar tek bir sabit poz içindir. Canlı kullanıcı pozu ve kamera denenmedi. [Daha eğik örnekte](https://cadenaser.com/ser/2020/07/14/gente/1594718308_775092.html) bazı kadrajlarda model el bulamadı veya yön kararsız kaldı. |
+| Portal geçişleri | GEÇTİ | `tests/test_effects.py` uçlardan ilerleme, tek patlama, zıt dönüş, dışa dağılma, 150 ms sonunda temizlik, kısa kayıp ve demo döngüsünü sınadı. `python -m sanctum_filter --demo --headless --max-frames 180` geçti. [Hareketli önizleme](portal.webp) yüksek kaliteli sentetik demodan üretildi. |
+| CPU demo ölçümü | GEÇTİ | `python scripts/benchmark.py` 720p, 100 kare, ilk 10 kare ısınma. Efekt süresi kapalıyken 0,055 ms, düşük kalitede 4,552 ms, orta kalitede 7,851 ms ve yüksek kalitede 9,958 ms oldu. En fazla 23, 61 ve 112 canlı parçacık görüldü. Bu ölçüm el takibini içermez. |
+
+Manuel kontrolde avuç içiniz size dönükken sağ ve sol elinizi sırayla deneyin.
+Kalp açıkken avucunuzu kameraya çevirip efektin kaybolduğunu kontrol edin.
+Aynalamayı değiştirip aynı adımları tekrarlayın. Kalbin parmakları izlemesini,
+bırakınca kaybolmasını ve iki elde portal ile pinch'in çalışmasını kontrol edin.
+
+## Önceki Fedora doğrulaması
+
 Tarih: **17 Kasım 2026**. Geliştirme ortamı gerçek Fedora Linux 45 Workstation,
 x86_64, kernel 7.3.3-300.fc45, glibc 2.44; oturum Wayland, DISPLAY=:0.
 Sistem Python 3.15.2 değiştirilmedi. Proje `.venv`: CPython 3.12.16.

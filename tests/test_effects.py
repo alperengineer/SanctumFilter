@@ -116,3 +116,90 @@ def test_screen_edges_and_filter_with_effect_off():
     effect.polygon = QUAD - 100
     output, _ = decorate(source, effect, replace(c, effects=True))
     assert output.shape == source.shape
+
+
+def test_energy_starts_at_tips_then_advances_from_both_ends():
+    c = Config()
+    effect = PortalEffect()
+    frame = np.zeros(SHAPE, np.uint8)
+    for i in range(15):
+        effect.update(QUAD, i / 100, SHAPE, c)
+    assert effect.state == "OPENING" and effect.edge_progress == 0
+    _, nodes = decorate(frame, effect, c)
+    assert all(nodes[int(y), int(x)] for x, y in QUAD)
+    assert not nodes[30, 50:170].any()
+    for i in range(15, 26):
+        effect.update(QUAD, i / 100, SHAPE, c)
+    _, edges = decorate(frame, effect, c)
+    assert edges[30, 52] and edges[30, 168] and not edges[30, 110]
+    assert not effect.pool.items and effect.phase == effect.inner_phase == 0
+
+
+@pytest.mark.parametrize("quality", sorted(QUALITY))
+def test_single_burst_at_meeting_and_reverse_motion(quality):
+    c = Config(quality=quality, effect_intensity=1)
+    effect = PortalEffect(seed=19)
+    advance(effect, c, 0.01, 35)
+    assert not effect.pool.items
+    effect.update(QUAD, 0.35, SHAPE, c)
+    assert effect.state == "ACTIVE" and effect.edge_progress == 1
+    n = len(effect.pool.items)
+    assert QUALITY[quality][1] * 0.45 <= n <= QUALITY[quality][0]
+    midpoints = (QUAD + np.roll(QUAD, -1, axis=0)) / 2
+    for center in midpoints:
+        assert any(np.linalg.norm(p.position - center) < 8 for p in effect.pool.items)
+    effect.update(QUAD, 0.39, SHAPE, c)
+    assert 0 < effect.phase < 0.01 and 0.99 < effect.inner_phase < 1
+    assert len(effect.pool.items) <= n + QUALITY[quality][1] * 0.05 + 1
+    effect.update(None, 0.40, SHAPE, c)
+    effect.update(None, 0.46, SHAPE, c)
+    assert effect.dissolve == pytest.approx(0.4)
+    before = len(effect.pool.items)
+    effect.update(QUAD, 0.47, SHAPE, c)
+    assert effect.dissolve == pytest.approx(0.4)
+    assert len(effect.pool.items) <= before
+    for i in range(48, 60):
+        effect.update(QUAD, i / 100, SHAPE, c)
+    assert effect.state == "ACTIVE" and len(effect.pool.items) < n * 1.5
+
+
+def test_closing_fragments_travel_outward_and_expire():
+    c = Config()
+    effect = PortalEffect()
+    frame = np.zeros(SHAPE, np.uint8)
+    advance(effect, c)
+    effect.pool.clear()
+    effect.update(None, 1, SHAPE, c)
+    start, _ = decorate(frame, effect, c)
+    effect.update(None, 1.09, SHAPE, c)
+    fading, _ = decorate(frame, effect, c)
+    assert not effect.pool.items and 0 < fading.sum() < start.sum()
+
+    # Hale eski kenara taşabilir. Üst kenarın ışık merkezi yukarı kaymalı.
+    def top_center(image):
+        brightness = image[:55, 40:180].sum(axis=(1, 2))
+        return np.average(np.arange(len(brightness)), weights=brightness)
+
+    assert top_center(fading) < top_center(start) - 1
+    effect.update(None, 1.15, SHAPE, c)
+    assert effect.state == "HIDDEN" and not decorate(frame, effect, c)[1].any()
+
+
+def test_portal_demo_loses_and_reopens_without_camera():
+    from sanctum_filter.rendering import Processor
+
+    p = Processor(Config(demo=True, headless=True, width=320, height=180, fps=20))
+    try:
+        for _ in range(90):
+            p.step()
+        assert p.effect.state == "ACTIVE"
+        closing = p.step()
+        assert not closing.filter_mask.any() and closing.decoration_mask.any()
+        for _ in range(5):
+            p.step()
+        assert p.effect.state == "HIDDEN"
+        for _ in range(14):
+            p.step()
+        assert p.effect.state == "ACTIVE"
+    finally:
+        p.close()

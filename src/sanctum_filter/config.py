@@ -30,6 +30,8 @@ class Config:
     camera: str = "0"
     input: str | None = None
     demo: bool = False
+    demo_heart: bool = False
+    demo_snap: bool = False
     model: str = str(ROOT / "models/hand_landmarker.task")
     width: int = 1280
     height: int = 720
@@ -37,6 +39,8 @@ class Config:
     filter: str = "thermal"
     mirror: bool = True
     gestures: bool = True
+    finger_heart: bool = True
+    invisible: bool = False
     debug: bool = False
     headless: bool = False
     max_frames: int = 0
@@ -50,6 +54,16 @@ class Config:
     smoothing: float = 0.45
     seed: int = 42
     reset_token: int = 0
+    background_token: int = 0
+    vanish_token: int = 0
+
+    @property
+    def is_demo(self):
+        return self.demo or self.demo_heart or self.demo_snap
+
+    @property
+    def heart_enabled(self):
+        return self.finger_heart and self.effects and self.effect_intensity > 0
 
     def validate(self):
         for name in ("width", "height", "fps"):
@@ -76,6 +90,8 @@ SAVED = (
     "rotation_speed",
     "reduced_motion",
     "mirror",
+    "finger_heart",
+    "invisible",
     "processing_backend",
     "tracking_backend",
 )
@@ -108,6 +124,12 @@ def parse_args(argv=None):
     source.add_argument("--camera")
     source.add_argument("--input")
     source.add_argument("--demo", action="store_true", default=None)
+    source.add_argument("--demo-heart", action="store_true", default=None, help="Kamerasız Kore kalbi demosu")
+    source.add_argument("--demo-snap", action="store_true", default=None, help="Kamerasız kaybolma demosu")
+    parser.add_argument("--finger-heart", action=argparse.BooleanOptionalAction, help="Tek elle Kore kalbi")
+    parser.add_argument(
+        "--invisible", action=argparse.BooleanOptionalAction, help="Kadrajdan çıkmadan kaybol"
+    )
     for name, kind in [
         ("model", str),
         ("width", int),

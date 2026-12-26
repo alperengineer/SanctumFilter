@@ -19,6 +19,10 @@ class HandTracker:
         self.previous.clear()
         self.raw.clear()
 
+    def handedness(self, identity):
+        """Son karede bu kimlikle eşleşen MediaPipe etiketi."""
+        return self.previous[identity][1]
+
     def update(self, detections):
         valid = [
             (np.asarray(p, dtype=np.float32), label)

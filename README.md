@@ -1,6 +1,6 @@
 # SanctumFilter
 
-**Ellerinle başka bir görünüm aç.** Fedora Linux için PyQt5 masaüstü kamera uygulaması.
+**Ellerinle başka bir görünüm aç.** Ubuntu ve Fedora için PyQt5 masaüstü kamera uygulaması.
 İki elin başparmak ve işaret uçları arasındaki dışbükey dörtgende aynı kamera
 piksellerine termal, mor, gri veya doğal görünüm uygular. Altın-turuncu kenar,
 çevrede ters yönlerde dolaşan kesik yollar, dar glow ve dışarı saçılan kıvılcımlar
@@ -17,7 +17,11 @@ python -m sanctum_filter --demo
 ```
 
 Pencere açılınca **Başlat** düğmesine basın. Demo kamera/model açmaz ve
-“Demo — el takibi kullanılmıyor” etiketi gösterir. Gerçek kamera için:
+“Demo — el takibi kullanılmıyor” etiketi gösterir. Portal demosu her beş saniyede
+bir kapanıp yeniden açılır. **R** ile açılışı istediğiniz anda tekrarlayabilirsiniz.
+**Hareketi azalt** seçiliyken bu döngü ve hareketli katmanlar devre dışıdır.
+
+Gerçek kamerayı doğrudan SanctumFilter içinde açabilirsiniz.
 
 ```bash
 python -m sanctum_filter --camera 0
@@ -26,6 +30,100 @@ python -m sanctum_filter --camera /dev/video0
 ```
 
 Kamera hatasında uygulama gizlice demoya geçmez. Kaynağı düzeltip yeniden Başlat kullanılabilir.
+
+## Şıklat ve kaybol
+
+[Altı saniyelik kaybolma ve geri dönüş demosunu izle](docs/kaybolma.webp)
+
+### Kadrajdan çıkmadan canlı görünmezlik
+
+1. Kamerayı sabitleyin. **Şıklat ve kaybol** bölümünde **Canlı görünmezlik (I)**
+   kutusunu işaretleyip **Başlat**'a basın. Çalışırken de **I** ile açabilirsiniz.
+2. Kadrajda kalın. Yüzünüz ve arka planın bir kısmı görünsün. İsterseniz
+   önce biraz sağa ve sola eğilin. Bu sayede kamera arkanızdaki ayrıntıları öğrenir.
+3. **Hazır** mesajından sonra tek elinizi gösterin. Başparmak ve orta parmak
+   uçlarını kısa süre birleştirin. **Şimdi şıklatın** yazınca orta parmağınızı
+   hızla avucunuza indirerek şıklatın. İkinci şıklatma sizi geri getirir.
+4. **V** ile de kaybolup geri dönebilirsiniz. Kamera oynarsa veya arka planda
+   izler kalırsa **R** ile sıfırlayın.
+
+Mevcut sanal ortamda modeli bir kere kurup canlı modu doğrudan açabilirsiniz.
+
+```bash
+.venv/bin/python scripts/download_model.py --selfie
+.venv/bin/python -m sanctum_filter --camera 0 --invisible
+```
+
+**B tuşuna ve boş kadraja gerek yok.** Canlı mod, kişi maskesinin dışında
+kalan alanları kameradan günceller. El noktaları da maskeye eklenir. İlk kareden
+sonra yeni bir bölgenin öğrenilmesi için iki ölçümde de açık kalması gerekir.
+Kameranın hiç görmediği alanları OpenCV çevre renklerinden tahmin eder. Düz
+duvarlarda sonuç daha doğal olabilir. Desenler, saç, hızlı hareketler ve gölgeler
+iz bırakabilir. Kişi algısı kaybolursa son arka plan korunur.
+
+Bu bir görsel efekttir. Kadrajdaki diğer kişiler de gizlenebilir ve algılama
+hatalarında vücudunuzun bir bölümü görünebilir. Gizlilik amacıyla kullanmayın.
+El takibi ve kamera geri dönüş için çalışır. Görüntüler yalnız bellekte tutulur.
+Efekt sadece SanctumFilter önizlemesinde görünür.
+
+### Boş kadrajla sabit görünüm
+
+Canlı modu kapatın ve **Boş arka planı al (B)** düğmesine basın. Beş saniye
+içinde tamamen kadrajdan çıkın. El görünüyorsa uygulama bekler. Bu modda yüz
+ve gövde kontrolü yapılmaz. **Hazır** yazınca geri gelin. Şıklatma veya **V**
+ile gizlendiğiniz süre boyunca önizlemenin tamamında aynı boş kare gösterilir.
+
+Her iki modda da şıklatma görüntüden algılanır. Mikrofon kullanılmaz.
+Geçiş 1,25 saniye sürer. **M** kısa ve hareketsiz bir geçiş seçer.
+**E** veya sıfır yoğunluk toz efektini kapatır. Durdurma, kaynak değiştirme,
+aynalamayı değiştirme ve mod değiştirme arka planı temizler.
+
+Kamerasız denemek için **Kaybolma demosu** kaynağını seçip **Başlat**'a basın.
+Bu mod geçişi altı saniyelik döngüyle otomatik oynatır.
+
+```bash
+source .venv/bin/activate
+python -m sanctum_filter --demo-snap
+python -m sanctum_filter --demo-snap --headless --max-frames 180
+```
+
+## Tek elle Kore kalbi
+
+**Avuç içiniz yüzünüze, elinizin sırtı kameraya baksın.** Kadrajda yalnızca bir
+eliniz olsun. Orta, yüzük ve serçe parmaklarınızı
+avucunuza kıvırın. Başparmak ve işaret parmağınızın uçlarını küçük bir X oluşturacak
+şekilde çaprazlayıp kısa süre tutun. İşaret parmağınız başparmağın önünden
+geçebilir. Uçların birbirine değmesi gerekmez. Kalbin çizilebilmesi için elinizin üstünde
+boşluk bırakın. İki el göründüğünde normal portal ve pinch kontrolleri devreye girer.
+
+![Kalp demosunda çapraz parmaklardan yükselen pembe kalp](docs/kore-kalbi.png)
+
+Kamerasız denemek için **Görüntü kaynağı → Kalp demosu** seçip **Başlat**'a basın.
+Komut satırından da aynı önizlemeyi açabilirsiniz.
+
+```bash
+source .venv/bin/activate
+python -m sanctum_filter --demo-heart
+python -m sanctum_filter --camera 0 --finger-heart
+```
+
+**K** yalnızca Kore kalbini açıp kapatır. Bu tercih saklanır. **E** ve **Yoğunluk**
+hem portalı hem kalbi etkiler. **M** ile kalbi hareketsiz gösterin, **R** ile
+çizimi baştan oynatın. Kalp görünmüyorsa efektleri açın ve yoğunluğu artırın.
+`--no-finger-heart` kalbi kapatır. **G** ve `--no-gestures` pinch ile filtre
+değişimini kontrol eder.
+
+[Jest algılayıcısı](src/sanctum_filter/gestures.py) bilek, işaret ve serçe parmağı
+köklerinin sırasını MediaPipe'ın sağ-sol etiketiyle birlikte değerlendirir.
+Avuç içi kameraya dönükse veya el tam yan duruyorsa kalp açılmaz.
+El sırtı görünürken parmakların çaprazlanmasını ve kıvrılmasını kontrol eder.
+Geniş X pozunda başparmak ekleminin işaret parmağına uzaklığını da ölçer.
+Tek el algılandığında önizlemenin sol üstünde o poza uygun bir ipucu görünür.
+Poz aynı elde 120 ms
+korununca [kalp çizimi](src/sanctum_filter/effects/heart.py) yumuşatılmış parmak
+kesişiminden başlar. İki pembe çizgi 320 ms içinde birleşir. Kalp elin açısını ve
+ölçeğini izler, poz bırakıldığında kaybolur. Demo çizimi sentetik noktalarla çalışır.
+Gerçek el fotoğrafıyla denendi. Canlı kamerada farklı ellerle doğrulama gerekiyor.
 
 ## Temiz Fedora kurulumu
 
@@ -45,6 +143,7 @@ python -m pip install -r requirements.lock.txt
 python -m pip install -e '.[dev]'
 python -m pip check
 python scripts/download_model.py
+python scripts/download_model.py --selfie  # Canlı görünmezlik için
 python -m sanctum_filter --demo
 ```
 
@@ -82,6 +181,13 @@ Resmi kaynak:
 Doğrulanmış SHA-256:
 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`
 
+Canlı görünmezliğin kullandığı [MediaPipe SelfieSegmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter)
+[float16/1 modelini](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite)
+`python scripts/download_model.py --selfie` ile kurun. Çevrimdışı kurulumda
+aynı dosyayı `models/selfie_segmenter.tflite` yoluna kopyalayın. Doğrulanmış SHA-256
+`191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b`.
+`--no-invisible` ile bu modeli yüklemeden çalışabilirsiniz.
+
 İndirme önce geçici `.part` dosyasına yapılır; SHA-256 kontrolü ve fsync sonrası
 atomik taşıma uygulanır. Mevcut geçerli model indirilmez. Eksik/bozuk model
 uygulamada açıklayıcı hata verir. `--model` aynı doğrulanmış v1 modelinin farklı
@@ -110,7 +216,7 @@ python -m sanctum_filter --demo --headless --max-frames 120
 python -m sanctum_filter --input /yol/video.mp4 --headless --max-frames 60
 ```
 
-`--camera`, `--input` ve `--demo` karşılıklı dışlayıcıdır. `--max-frames` sıfırsa
+`--camera`, `--input`, `--demo`, `--demo-heart` ve `--demo-snap` seçeneklerinden yalnız birini kullanın. `--max-frames` sıfırsa
 EOF veya kullanıcı durdurmasına kadar çalışır; ekransız doğrulamada pozitif değer
 verin. `--headless` QApplication oluşturmaz ve GUI modüllerini yüklemez.
 `--smoothing 0.45` EMA katsayısıdır (1 daha hızlı, 0 mevcut kimlikte sabit).
@@ -129,16 +235,20 @@ kaydırılabilir; önizleme en-boy oranını korur. Dosya seçimi QFileDialog ku
 | 1 / 2 / 3 / 4 | thermal / purple / grayscale / original |
 | Space | Sonraki filtre |
 | G | Pinch ile filtre değişimini aç/kapat |
+| K | Tek elle Kore kalbini aç/kapat |
+| I | Kadrajdan çıkmadan canlı görünmezlik modunu aç/kapat |
+| B | Canlı mod kapalıyken boş arka plan için beş saniyelik geri sayımı başlat |
+| V | Arka plan hazırken kaybol veya geri dön |
 | D | El noktaları ve işlem süreleri |
 | H | Türkçe yardım |
-| R | Takip, jest, yumuşatma ve efekti sıfırla |
-| E | Dekoratif efekti aç/kapat; filtre çalışmaya devam eder |
+| R | Takip, jest, yumuşatma ve efekti sıfırla, boş arka planı temizle |
+| E | Portal, kalp ve toz efektlerini aç/kapat, filtre çalışmaya devam eder |
 | M | Hareketi azalt |
 | Q / Esc | Temiz çıkış |
 
 Yazı veya sayı alanı odaktayken tek karakter kısayolları kapalıdır; yazı girilebilir.
 Esc her zaman çıkış içindir. Filtre, kalite, yoğunluk, dönüş hızı, hareket azaltma,
-aynalama ve pencere geometrisi `QSettings('SanctumFilter', 'SanctumFilter')` altında
+aynalama, canlı görünmezlik seçimi ve pencere geometrisi `QSettings('SanctumFilter', 'SanctumFilter')` altında
 saklanır. Öncelik: **açıkça verilen CLI → kayıtlı ayarlar → varsayılanlar**.
 Headless kullanıcı ayarlarını okumaz. Bozuk değerler varsayılana döner.
 “Varsayılanlara dön” çalışma ayarlarını sıfırlar. Testler geçici ayar dizini kullanır.
@@ -173,10 +283,16 @@ kaynak kodundan alınmış kurallar olarak sunulmaz; referans video klasörde yo
 
 ## Efekt ve performans
 
+[Portalın hareketli önizlemesini açın](docs/portal.webp)
+
 Efekt HIDDEN → OPENING → ACTIVE → CLOSING → HIDDEN durumlarını kullanır. 100 ms
 kararlı geometriden sonra 250 ms açılış, kayıpta en fazla 150 ms kapanış vardır.
-Filtre bu animasyonu beklemez. Kayıpta yeni kıvılcım üretilmez; eldeki parçacık ve
-son kenar solar. Büyük konum sıçraması geçmişi temizler. Faz ve hareketler monotonik
+İlk 45 ms dört parmak ucunda altın ışık noktaları oluşur. Her kenarın iki
+ucundan çıkan çizgiler ortada buluşunca tek seferlik bir kıvılcım patlaması olur.
+Ardından iç ve dış çizgiler ters yönlerde döner. Filtre açılışı beklemez.
+Takip kaybolduğunda filtre hemen kalkar, kenar parçaları dışarı dağılarak söner.
+Bu sırada yeni kıvılcım üretilmez. Kısa kayıptan dönüşte patlama tekrarlanmaz.
+Büyük konum sıçraması geçmişi temizler. Faz ve hareketler monotonik
 delta-time ile hesaplanır; adım en fazla 50 ms'dir. Varsayılan yollar +0.18 ve
 −0.12 çevrim/s ilerler. Hareketi azalt modunda yollar ve parçacık üretimi kapalı,
 ince sabit kenar ve düşük glow açıktır. Sıfır yoğunluk dekorasyonu tamamen gizler.

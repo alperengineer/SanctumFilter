@@ -155,3 +155,97 @@ def test_resolution_gpu_controls_and_settings(qtbot, tmp_path):
     assert config.processing_backend == "opencl"
     w.close()
     assert w.settings.value("processing_backend") == "opencl"
+
+
+def test_finger_heart_demo_toggle_and_settings(qtbot, tmp_path):
+    from PyQt5.QtCore import Qt
+
+    w = window(qtbot, tmp_path)
+    w.source_mode.setCurrentText("Kalp demosu")
+    w.start_button.setFocus()
+    w.start()
+    qtbot.waitUntil(lambda: w.video.result is not None and w.video.result.gesture == "Kore kalbi")
+    assert w.video.result.demo and w.video.result.hands == 0
+    w.checks["finger_heart"].setFocus()
+    qtbot.keyClick(w, Qt.Key_K)
+    qtbot.waitUntil(lambda: not w.video.result.decoration_mask.any())
+    assert not w.shared.snapshot()[0].finger_heart
+    w.close()
+    qtbot.waitUntil(lambda: w.thread is None and not w.isVisible())
+    assert not w.settings.value("finger_heart", type=bool)
+
+
+def test_background_and_vanish_shortcuts_with_fake_camera(qtbot, tmp_path, monkeypatch):
+    import numpy as np
+    from PyQt5.QtCore import Qt
+
+    class Source:
+        def read(self):
+            return np.full((180, 320, 3), 75, np.uint8)
+
+        def close(self):
+            pass
+
+    class Detector:
+        def detect(self, frame):
+            return []
+
+        def close(self):
+            pass
+
+    class Segmenter:
+        def detect(self, frame, now):
+            mask = np.zeros((256, 256), np.float32)
+            mask[80:, 90:150] = 1
+            return mask
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("sanctum_filter.rendering.PersonSegmenter", Segmenter)
+
+    class ClockedProcessor(Processor):
+        def __init__(self, config, cancel):
+            super().__init__(config, lambda _: Source(), lambda _: Detector(), cancel)
+            self.clock = 0
+
+        def step(self, config=None, now=None):
+            self.clock += 1
+            return super().step(config, now=self.clock)
+
+    w = window(qtbot, tmp_path, worker_factory=lambda shared: VideoWorker(shared, ClockedProcessor))
+    w.source_mode.setCurrentIndex(0)
+    assert not w.background_button.isEnabled()
+    w.start_button.setFocus()
+    w.start()
+    qtbot.waitUntil(w.background_button.isEnabled)
+    assert not w.vanish_button.isEnabled()
+    qtbot.keyClick(w, Qt.Key_B)
+    qtbot.waitUntil(w.vanish_button.isEnabled)
+    qtbot.keyClick(w, Qt.Key_V)
+    qtbot.waitUntil(lambda: w.video.result.vanish.hidden)
+    assert "Geri dön" in w.vanish_button.text()
+    w.vanish_button.click()
+    qtbot.waitUntil(lambda: w.video.result.vanish.ready and not w.video.result.vanish.hidden)
+    w.reset_tracking()
+    qtbot.waitUntil(lambda: not w.vanish_button.isEnabled())
+    w.video.setFocus()
+    qtbot.keyClick(w, Qt.Key_I)
+    qtbot.waitUntil(w.vanish_button.isEnabled)
+    assert w.shared.snapshot()[0].invisible and not w.background_button.isEnabled()
+    qtbot.keyClick(w, Qt.Key_V)
+    qtbot.waitUntil(lambda: w.video.result.vanish.hidden)
+    w.close()
+    qtbot.waitUntil(lambda: w.thread is None)
+    assert w.settings.value("invisible", type=bool)
+
+
+def test_snap_demo_window(qtbot, tmp_path):
+    w = window(qtbot, tmp_path)
+    w.source_mode.setCurrentText("Kaybolma demosu")
+    w.start()
+    qtbot.waitUntil(lambda: w.video.result is not None)
+    assert w.shared.snapshot()[0].demo_snap
+    assert not w.background_button.isEnabled() and not w.vanish_button.isEnabled()
+    w.close()
+    qtbot.waitUntil(lambda: w.thread is None)
